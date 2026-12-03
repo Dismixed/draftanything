@@ -3,6 +3,10 @@
 **Date:** 2026-11-17
 **Status:** Drafted from memory; every value needs a fact-check before it goes into `lib/locked-in/bank.ts`. Rows marked **⚠** are the ones most likely to be argued with: a disputed date, a value that depends on how you measure it, or two values close enough that the order could flip.
 
+> **TODO (2026-12-03): fact-check the lists.** Only list 1 (Landmarks) is live; it repeats every day, reshuffled. `LIVE_LISTS` in `lib/locked-in/daily-service.ts` controls how many lists from the top of the bank are in play. Check each list (⚠ rows first), fix any values in `lib/locked-in/bank.ts`, then raise `LIVE_LISTS`. Landmarks itself is live unchecked, so check it first.
+>
+> Checked: none yet.
+
 How to read this:
 - Lists run in this order, one a day, from launch day. Day 22 starts again at list 1.
 - Slot 1 is always the low end of the list (oldest, smallest, fewest, slowest). The game shuffles the items each day, so the order they're written in here doesn't matter.
