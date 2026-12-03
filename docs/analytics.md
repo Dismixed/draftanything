@@ -2,6 +2,8 @@
 
 PostHog, set up in `instrumentation-client.ts` (autocapture, pageviews, web vitals, exceptions and session replay are on). Client events go through `track()` in `lib/analytics/track.ts`. Server events use `withRequestIdentity()` from `lib/posthog-server.ts`, which credits them to the browser's distinct id so they join the player's client events.
 
+Only the live site reports. The browser initialises PostHog on `stimgames.com` and `www.stimgames.com` only (`lib/analytics/capture-host.ts`), and the server client is a no-op outside `NODE_ENV=production`, so `next dev`, the e2e suite, LAN, tunnel and preview builds send nothing. To check instrumentation locally, use the PostHog toolbar on the live site or temporarily add your host to `PRODUCTION_HOSTS` with a separate project token.
+
 ## Dailies
 
 | Event | Sent from | Properties | When |
