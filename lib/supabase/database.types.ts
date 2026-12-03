@@ -1518,6 +1518,39 @@ export type Database = {
           },
         ]
       }
+      locked_in_plays: {
+        Row: {
+          created_at: string
+          guest_id: string | null
+          id: string
+          list_id: string
+          play_date: string
+          score: number
+          slots: Json
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          guest_id?: string | null
+          id?: string
+          list_id: string
+          play_date: string
+          score: number
+          slots: Json
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          guest_id?: string | null
+          id?: string
+          list_id?: string
+          play_date?: string
+          score?: number
+          slots?: Json
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       pick_veto_votes: {
         Row: {
           created_at: string
