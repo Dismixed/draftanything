@@ -53,6 +53,8 @@ export function getPostHogClient(): PostHog {
     warnMissingToken();
     return noopPostHog;
   }
+  // `next dev` and the e2e suite share the production token; keep their events out of it.
+  if (process.env.NODE_ENV !== "production") return noopPostHog;
 
   if (!posthogClient) {
     posthogClient = new PostHog(token, {
