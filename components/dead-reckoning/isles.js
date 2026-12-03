@@ -9,8 +9,10 @@ export function createIsles(canvas, root, els, seed, hooks = {}) {
 const cv = canvas, ctx = canvas.getContext("2d");
 const opt = { wipe: "fade" };
 const timers = [];
-let raf = 0, FD = "Georgia,serif";
-const css = (k) => getComputedStyle(root).getPropertyValue(k.replace(/^--t/, "--dr-t")).trim();
+let raf = 0, FD = "Georgia,serif", destroyed = false;
+// The --dr-t* tier colours live in the page's stylesheet; if they ever read empty, a neutral grey
+// keeps addColorStop from throwing.
+const css = (k) => getComputedStyle(root).getPropertyValue(k.replace(/^--t/, "--dr-t")).trim() || "#66737d";
 const seedNum = (() => { let h = 2166136261; for (let i = 0; i < seed.length; i++) { h ^= seed.charCodeAt(i); h = Math.imul(h, 16777619); } return h | 0; })();
 function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 const SR=rng(seedNum);
@@ -97,7 +99,7 @@ function follow(){
   const s=ISL[S.node];S.camT={x:s.c[0]*.55+s.d[0]*.45,y:s.c[1]*.55+s.d[1]*.45,z:(ph?1.45:1.8)*(1+S.sh*.8),ay:S.phase==='intro'?.32:ph?.2:.25}}
 function fitEnd(){let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;const add=(x,y,r)=>{x0=Math.min(x0,x-r);x1=Math.max(x1,x+r);y0=Math.min(y0,y-r);y1=Math.max(y1,y+r)};
   ISL.forEach(s=>{if(!s.dup)add(s.c[0],s.c[1],s.r*1.5+10)});for(let j=0;j<S.done;j++)for(let u=0;u<=1;u+=.05){const p=segPt(j,u);add(p[0],p[1],14)}
-  const top=104,bot=H*(W<560?.44:.48),pad=W<560?130:30,z=Math.min((W-pad)/(x1-x0),(bot-top)/(y1-y0),1);S.camT={x:(x0+x1)/2,y:(y0+y1)/2,z,ay:(top+bot)/2/H}}
+  const top=104,bot=H*(W<560?.44:.48),pad=W<560?130:30,z=Math.max(.05,Math.min((W-pad)/(x1-x0),(bot-top)/(y1-y0),1));S.camT={x:(x0+x1)/2,y:(y0+y1)/2,z,ay:(top+bot)/2/H}}
 
 /* ---------- the sea ---------- */
 function drawSea(t){
@@ -682,7 +684,14 @@ function ashore(t){
   if(!fade&&p<.999){ctx.setTransform(DPR,0,0,DPR,0,0);ctx.strokeStyle=dk?'rgba(245,196,107,.55)':'rgba(16,40,58,.45)';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(ic.x,ic.y,ir,0,7);ctx.stroke()}
 }
 let lastT=0;
-function frame(t){const dt=Math.min(50,t-(lastT||t));lastT=t;
+function frame(t){
+  // Leaving the page: Next commits the next route (old DOM gone, URL changed) before React runs
+  // the effect cleanup that calls destroy(), so a frame can land on a detached canvas. Its CSS
+  // variables then read '' (addColorStop throws) and its size is 0 (the end view's zoom goes
+  // negative, so createRadialGradient throws). Draw nothing until it is back or destroyed.
+  if(destroyed)return;
+  if(!cv.isConnected||!root.isConnected||W<1||H<1){raf=requestAnimationFrame(frame);return}
+  const dt=Math.min(50,t-(lastT||t));lastT=t;
   if(S.sail){const s=S.sail,u=Math.max(0,Math.min(1,(t-s.t0)/s.dur));S.u=u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2;S.T=s.T0+s.days*u;
     if(u>=1){S.sail=null;S.done=s.j+1;S.node=nextOf(s.j);S.ang=segAng(s.j,1);S.seen.add(S.node);S.phase='landed';{const r=S.results[s.j],o=r?OFF[r.i]:0;if(r)hooks.onLanded?.(LANDTXT[r.i]);
       if(o>0){const dur=600+o*6;S.row={t0:t+350,dur,a:anchorOf(s.j),b:ISL[S.node].d};timers.push(setTimeout(s.done,350+dur+700))}else{S.row=null;timers.push(setTimeout(s.done,1100))}}}}
@@ -802,6 +811,7 @@ return {
   /** The voyage is over: pull back to show the whole route. */
   end() { S.phase = "end"; S.sail = null; fitEnd(); },
   destroy() {
+    destroyed = true;
     cancelAnimationFrame(raf);
     timers.forEach((id) => clearTimeout(id));
     ro.disconnect();
