@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { BANK, MAX_NAME_LENGTH } from "./bank";
-import { listFor } from "./daily-service";
+import { LIVE_LISTS, listFor } from "./daily-service";
 import { LAUNCH_DATE, bankIndex, dayOrder, listNumber } from "./day";
 import { formatValue } from "./format";
 import { shareText } from "./share";
@@ -37,6 +37,14 @@ describe("the day", () => {
   it("starts at list 1 on launch day", () => {
     expect(listNumber(LAUNCH_DATE)).toBe(1);
     expect(listFor(LAUNCH_DATE).id).toBe(BANK[0].id);
+  });
+
+  it("only serves the live lists", () => {
+    const live = new Set(BANK.slice(0, LIVE_LISTS).map((l) => l.id));
+    for (let d = 0; d < 30; d++) {
+      const date = new Date(Date.parse(`${LAUNCH_DATE}T00:00:00Z`) + d * 86_400_000).toISOString().slice(0, 10);
+      expect(live.has(listFor(date).id)).toBe(true);
+    }
   });
 
   it("moves on a list a day and wraps round", () => {
